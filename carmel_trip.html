@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carmel Trip — What You Owe</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --sand: #f2ede6; --warm: #faf8f4; --ink: #1c1410; --bark: #3a2a1e;
+  --ocean: #1e5068; --terr: #b85a2e; --sage: #3d6b38; --rule: #d8d0c6; --muted: #888078;
+}
+body { font-family: 'DM Sans', sans-serif; background: var(--sand); color: var(--ink); }
+
+.hero {
+  background: var(--bark); color: white;
+  padding: 48px 24px 40px; text-align: center; position: relative; overflow: hidden;
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 70% 0%, rgba(180,130,80,0.15) 0%, transparent 60%);
+}
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.25em;
+  text-transform: uppercase; opacity: 0.55; margin-bottom: 14px; position: relative;
+}
+.hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(30px,8vw,48px); line-height: 1.1; position: relative; }
+.hero h1 em { font-style: italic; opacity: 0.75; }
+.hero-sub { font-size: 13px; opacity: 0.5; margin-top: 14px; font-weight: 300; position: relative; }
+
+.note-bar {
+  background: #fef9ec; border-bottom: 1px solid #e8dfc8;
+  padding: 12px 20px; font-size: 12px; color: #7a5c1e; text-align: center; line-height: 1.6;
+}
+.note-bar strong { font-weight: 500; }
+
+.picker-wrap { padding: 28px 20px 8px; text-align: center; }
+.picker-label {
+  font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 14px; display: block;
+}
+.picker-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 480px; margin: 0 auto; }
+.name-btn {
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+  padding: 9px 18px; border: 1.5px solid var(--rule); border-radius: 100px;
+  background: var(--warm); color: var(--ink); cursor: pointer; transition: all 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.name-btn:hover, .name-btn.active { background: var(--bark); color: white; border-color: var(--bark); }
+
+.card-wrap { padding: 20px 16px 60px; max-width: 540px; margin: 0 auto; }
+
+.empty { text-align: center; padding: 48px 24px; color: var(--muted); }
+.empty-icon { font-size: 36px; margin-bottom: 12px; }
+.empty p { font-size: 14px; line-height: 1.7; }
+
+/* All cards hidden by default, shown when .visible */
+.card { display: none; animation: fadeUp 0.2s ease; }
+.card.visible { display: block; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+.card-head {
+  background: var(--bark); color: white; padding: 22px 22px 18px;
+  border-radius: 16px 16px 0 0; display: flex; justify-content: space-between; align-items: flex-end;
+}
+.card-name { font-family: 'Playfair Display', serif; font-size: 28px; }
+.card-total-label { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.55; margin-bottom: 4px; text-align: right; }
+.card-total-amt { font-family: 'Playfair Display', serif; font-size: 26px; color: #f0c87a; }
+
+.card-body { background: var(--warm); border: 1px solid var(--rule); border-top: none; border-radius: 0 0 16px 16px; overflow: hidden; }
+
+/* ── SUMMARY SECTION ── */
+.section-head {
+  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--muted); padding: 14px 20px 6px;
+  background: var(--sand); border-bottom: 1px solid var(--rule);
+}
+.pay-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 20px; border-bottom: 1px solid #ede8e0;
+}
+.pay-row:last-of-type { border-bottom: none; }
+.pay-to { font-weight: 500; font-size: 15px; flex: 0 0 70px; }
+.pay-handle { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ocean); flex: 1; }
+.pay-amt { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; color: var(--terr); white-space: nowrap; }
+
+.total-row {
+  background: var(--sand); border-top: 2px solid var(--rule);
+  padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;
+}
+.total-row-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+.total-row-amt { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--terr); }
+
+/* ── BREAKDOWN TOGGLE ── */
+.breakdown-toggle {
+  width: 100%; padding: 14px 20px; background: none; border: none;
+  border-top: 1px solid var(--rule); cursor: pointer; display: flex;
+  justify-content: space-between; align-items: center;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  color: var(--ocean); -webkit-tap-highlight-color: transparent;
+}
+.breakdown-toggle:hover { background: #f0f4f7; }
+.toggle-arrow { font-size: 11px; transition: transform 0.2s; display: inline-block; }
+.breakdown-toggle.open .toggle-arrow { transform: rotate(180deg); }
+
+/* ── BREAKDOWN CONTENT ── */
+.breakdown { display: none; border-top: 1px solid var(--rule); }
+.breakdown.open { display: block; }
+
+.breakdown-group { border-bottom: 1px solid #ede8e0; }
+.breakdown-group:last-child { border-bottom: none; }
+.breakdown-group-label {
+  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.15em;
+  text-transform: uppercase; background: #f0ece6; color: var(--muted);
+  padding: 8px 20px; border-bottom: 1px solid var(--rule);
+}
+.breakdown-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 9px 20px; gap: 12px; border-bottom: 1px solid #f0ece6; font-size: 13px;
+}
+.breakdown-item:last-child { border-bottom: none; }
+.breakdown-item:nth-child(even) { background: #faf7f4; }
+.breakdown-label { flex: 1; color: var(--ink); line-height: 1.4; }
+.breakdown-payee { font-size: 11px; color: var(--ocean); flex-shrink: 0; min-width: 55px; text-align: right; margin-right: 8px; }
+.breakdown-amt { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--terr); font-weight: 500; white-space: nowrap; }
+.breakdown-amt.own { color: var(--muted); font-style: italic; font-size: 11px; }
+
+.card-note { background: #f0f7ee; border-top: 1px solid #cce3c8; padding: 12px 20px; font-size: 12px; color: var(--sage); line-height: 1.6; }
+
+.footer { text-align: center; padding: 0 24px 40px; font-size: 11px; color: var(--muted); line-height: 1.8; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-eyebrow">Spring Break · Carmel / Monterey / Pebble Beach · 2026</div>
+  <h1>Carmel Trip<br><em>What You Owe</em></h1>
+  <div class="hero-sub">Tap your name · send the Venmos · done</div>
+</div>
+
+<div class="note-bar">
+  <strong>Note:</strong> Airbnb, car rentals &amp; Pizza Heaven already settled — excluded. Liquor store run + communal wine (~$169) coming separately.
+</div>
+
+<div class="picker-wrap">
+  <span class="picker-label">Who are you?</span>
+  <div class="picker-grid" id="picker"></div>
+</div>
+
+<div class="card-wrap" id="card-wrap">
+  <div class="empty" id="empty-state">
+    <div class="empty-icon">👆</div>
+    <p>Tap your name above<br>to see what you owe.</p>
+  </div>
+</div>
+
+<div class="footer">
+  Questions? Text Sidney &nbsp;·&nbsp; Numbers may update once liquor store is reconciled.
+</div>
+
+<script>
+const fmt = n => '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+const people = [
+  {
+    name: "Lauren", total: 166.01,
+    payments: [
+      { to:"Riley",  handle:"@RileyWeller-1",    amt:112.98 },
+      { to:"Sidney", handle:"@Sidney-Tillotson",  amt:29.37  },
+      { to:"Audrey", handle:"@Audreyhumann",      amt:21.34  },
+      { to:"Hannah", handle:"@hannahharp",         amt:2.32   },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren", own:true },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah" },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren", own:true },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Vodka mule, mac & cheese ⅓, lasagne + tax/tip share", amt:61.46, to:"Riley" },
+      ]},
+      { group:"Mission Ranch — Riley's table (Riley paid)", items:[
+        { label:"Salmon + goat cheese app share + tax/tip share", amt:51.02, to:"Riley" },
+      ]},
+      { group:"Mulligans (Sidney paid)", items:[
+        { label:"Burger ½ w/ Edie, miller lite + tax/tip share", amt:29.37, to:"Sidney" },
+      ]},
+      { group:"Katy's Place (Audrey paid)", items:[
+        { label:"Strawberry pancake, coffee + tax/tip share", amt:21.34, to:"Audrey" },
+      ]},
+    ]
+  },
+  {
+    name: "Sidney", total: 159.34,
+    payments: [
+      { to:"Riley",  handle:"@RileyWeller-1",    amt:68.96 },
+      { to:"Ella",   handle:"@Ella-Babic",        amt:39.66 },
+      { to:"Lauren", handle:"@LaurenStuddard1",   amt:28.51 },
+      { to:"Audrey", handle:"@Audreyhumann",      amt:13.00 },
+      { to:"Grace",  handle:"@graceahoward",      amt:6.89  },
+      { to:"Hannah", handle:"@hannahharp",         amt:2.32  },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren" },
+        { label:"Subaru Gas (÷9)",                amt:6.89,  to:"Grace"  },
+        { label:"Minivan Gas (÷9)",               amt:11.76, to:"Lauren" },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah" },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren" },
+        { label:"Monterey Parking (÷9)",          amt:0.71,  to:"Lauren" },
+        { label:"Subaru Gas Fee (÷9)",            amt:13.00, to:"Audrey" },
+        { label:"Park Entry — Lauren's car",      amt:2.00,  to:"Lauren" },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Chardonnay, mac & cheese ⅓, bolognese + tax/tip share", amt:68.96, to:"Riley" },
+      ]},
+      { group:"Mission Ranch — Sidney's table (Sidney paid)", items:[
+        { label:"Pinot, crab cakes ½, filet + tax/tip share", amt:null, to:"Sidney", own:true },
+      ]},
+      { group:"Little Swiss (Ella B. paid)", items:[
+        { label:"Mystery charge, ham & cheese, pancake + tax/tip share", amt:39.66, to:"Ella" },
+      ]},
+    ]
+  },
+  {
+    name: "Riley", total: 126.23,
+    note: "💚 You paid for The Bench ($561.73), Mission Ranch Riley's table ($294.13), and Katy's Place ($168.41). After collecting from everyone your net is approximately +$653.",
+    payments: [
+      { to:"Audrey", handle:"@Audreyhumann",      amt:44.34 },
+      { to:"Lauren", handle:"@LaurenStuddard1",   amt:28.51 },
+      { to:"Ella",   handle:"@Ella-Babic",        amt:24.35 },
+      { to:"Sidney", handle:"@Sidney-Tillotson",  amt:19.82 },
+      { to:"Grace",  handle:"@graceahoward",      amt:6.89  },
+      { to:"Hannah", handle:"@hannahharp",         amt:2.32  },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren" },
+        { label:"Subaru Gas (÷9)",                amt:6.89,  to:"Grace"  },
+        { label:"Minivan Gas (÷9)",               amt:11.76, to:"Lauren" },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah" },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren" },
+        { label:"Monterey Parking (÷9)",          amt:0.71,  to:"Lauren" },
+        { label:"Subaru Gas Fee (÷9)",            amt:13.00, to:"Audrey" },
+        { label:"Park Entry — Lauren's car",      amt:2.00,  to:"Lauren" },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Diet coke ½, brussel ⅓, flatbread ½ + tax/tip share", amt:null, to:"Riley", own:true },
+      ]},
+      { group:"Mission Ranch — Riley's table (Riley paid)", items:[
+        { label:"Lemonade, caesar + goat cheese share + tax/tip share", amt:null, to:"Riley", own:true },
+      ]},
+      { group:"Mulligans (Sidney paid)", items:[
+        { label:"Diet coke, sliders ½ + tax/tip share", amt:19.82, to:"Sidney" },
+      ]},
+      { group:"Little Swiss (Ella B. paid)", items:[
+        { label:"Mystery item + tax/tip share", amt:24.35, to:"Ella" },
+      ]},
+      { group:"Katy's Place (Audrey paid)", items:[
+        { label:"Sausage scramble, waffle ½ + tax/tip share", amt:31.34, to:"Audrey" },
+      ]},
+    ]
+  },
+  {
+    name: "Audrey", total: 194.37,
+    payments: [
+      { to:"Sidney", handle:"@Sidney-Tillotson",  amt:104.38 },
+      { to:"Riley",  handle:"@RileyWeller-1",     amt:73.63  },
+      { to:"Lauren", handle:"@LaurenStuddard1",   amt:14.05  },
+      { to:"Hannah", handle:"@hannahharp",         amt:2.32   },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren" },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah" },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren" },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Chardonnay x2, margarita flatbread, brussel ⅓ + tax/tip share", amt:73.63, to:"Riley" },
+      ]},
+      { group:"Mission Ranch — Sidney's table (Sidney paid)", items:[
+        { label:"Orange sunrise, crab cakes ½, bolognese + tax/tip share", amt:70.52, to:"Sidney" },
+      ]},
+      { group:"Mulligans (Sidney paid)", items:[
+        { label:"Mozz sticks, jameson mule + tax/tip share", amt:33.86, to:"Sidney" },
+      ]},
+      { group:"Katy's Place (Audrey paid)", items:[
+        { label:"Bacon scramble, waffle ½ + tax/tip share", amt:null, to:"Audrey", own:true },
+      ]},
+    ]
+  },
+  {
+    name: "Hannah", total: 150.08,
+    payments: [
+      { to:"Sidney", handle:"@Sidney-Tillotson",  amt:64.38 },
+      { to:"Riley",  handle:"@RileyWeller-1",     amt:36.79 },
+      { to:"Lauren", handle:"@LaurenStuddard1",   amt:26.51 },
+      { to:"Audrey", handle:"@Audreyhumann",      amt:15.50 },
+      { to:"Grace",  handle:"@graceahoward",      amt:6.89  },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren" },
+        { label:"Subaru Gas (÷9)",                amt:6.89,  to:"Grace"  },
+        { label:"Minivan Gas (÷9)",               amt:11.76, to:"Lauren" },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah", own:true },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren" },
+        { label:"Monterey Parking (÷9)",          amt:0.71,  to:"Lauren" },
+        { label:"Subaru Gas Fee (÷9)",            amt:13.00, to:"Audrey" },
+        { label:"Park Entry — Subaru car",        amt:2.50,  to:"Audrey" },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Salad ½, pizza ½ + tax/tip share", amt:36.79, to:"Riley" },
+      ]},
+      { group:"Mission Ranch — Sidney's table (Sidney paid)", items:[
+        { label:"Roasted beets, chicken breast + tax/tip share", amt:39.02, to:"Sidney" },
+      ]},
+      { group:"Mulligans (Sidney paid)", items:[
+        { label:"N/A guinness, sliders ½ + tax/tip share", amt:25.36, to:"Sidney" },
+      ]},
+    ]
+  },
+  {
+    name: "Olivia", total: 178.65,
+    payments: [
+      { to:"Sidney", handle:"@Sidney-Tillotson",  amt:99.63 },
+      { to:"Lauren", handle:"@LaurenStuddard1",   amt:28.51 },
+      { to:"Riley",  handle:"@RileyWeller-1",     amt:28.29 },
+      { to:"Audrey", handle:"@Audreyhumann",      amt:13.00 },
+      { to:"Grace",  handle:"@graceahoward",      amt:6.89  },
+      { to:"Hannah", handle:"@hannahharp",         amt:2.32  },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren" },
+        { label:"Subaru Gas (÷9)",                amt:6.89,  to:"Grace"  },
+        { label:"Minivan Gas (÷9)",               amt:11.76, to:"Lauren" },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah" },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren" },
+        { label:"Monterey Parking (÷9)",          amt:0.71,  to:"Lauren" },
+        { label:"Subaru Gas Fee (÷9)",            amt:13.00, to:"Audrey" },
+        { label:"Park Entry — Lauren's car",      amt:2.00,  to:"Lauren" },
+        { label:"Airport Uber (÷4)",              amt:33.25, to:"Sidney" },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Thai one on + tax/tip share", amt:28.29, to:"Riley" },
+      ]},
+      { group:"Mission Ranch — Sidney's table (Sidney paid)", items:[
+        { label:"Bolognese + tax/tip share", amt:45.02, to:"Sidney" },
+      ]},
+      { group:"Mulligans (Sidney paid)", items:[
+        { label:"Burger ½ w/ Sidney + tax/tip share", amt:21.36, to:"Sidney" },
+      ]},
+    ]
+  },
+  {
+    name: "Grace", total: 268.61,
+    payments: [
+      { to:"Riley",  handle:"@RileyWeller-1",     amt:137.31 },
+      { to:"Sidney", handle:"@Sidney-Tillotson",  amt:65.62  },
+      { to:"Audrey", handle:"@Audreyhumann",      amt:36.84  },
+      { to:"Lauren", handle:"@LaurenStuddard1",   amt:26.51  },
+      { to:"Hannah", handle:"@hannahharp",         amt:2.32   },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren" },
+        { label:"Minivan Gas (÷9)",               amt:11.76, to:"Lauren" },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah" },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren" },
+        { label:"Monterey Parking (÷9)",          amt:0.71,  to:"Lauren" },
+        { label:"Subaru Gas Fee (÷9)",            amt:13.00, to:"Audrey" },
+        { label:"Airport Uber (÷4)",              amt:33.25, to:"Sidney" },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Salad ½, pizza ½, thai, hugo spritz + tax/tip share", amt:70.79, to:"Riley" },
+      ]},
+      { group:"Mission Ranch — Riley's table (Riley paid)", items:[
+        { label:"Holy Water, catch of the day, goat cheese share + tax/tip share", amt:66.52, to:"Riley" },
+      ]},
+      { group:"Mulligans (Sidney paid)", items:[
+        { label:"Caesar ½ w/ Ella, empress gin + tax/tip share", amt:32.37, to:"Sidney" },
+      ]},
+      { group:"Katy's Place (Audrey paid)", items:[
+        { label:"Kaui combo + tax/tip share", amt:21.34, to:"Audrey" },
+      ]},
+    ]
+  },
+  {
+    name: "AJ", total: 226.56,
+    payments: [
+      { to:"Riley",  handle:"@RileyWeller-1",     amt:84.81 },
+      { to:"Sidney", handle:"@Sidney-Tillotson",  amt:42.87 },
+      { to:"Audrey", handle:"@Audreyhumann",      amt:38.84 },
+      { to:"Lauren", handle:"@LaurenStuddard1",   amt:26.51 },
+      { to:"Ella",   handle:"@Ella-Babic",        amt:24.31 },
+      { to:"Grace",  handle:"@graceahoward",      amt:6.89  },
+      { to:"Hannah", handle:"@hannahharp",         amt:2.32  },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren" },
+        { label:"Subaru Gas (÷9)",                amt:6.89,  to:"Grace"  },
+        { label:"Minivan Gas (÷9)",               amt:11.76, to:"Lauren" },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah" },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren" },
+        { label:"Monterey Parking (÷9)",          amt:0.71,  to:"Lauren" },
+        { label:"Subaru Gas Fee (÷9)",            amt:13.00, to:"Audrey" },
+        { label:"Park Entry — Subaru car",        amt:2.50,  to:"Audrey" },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Kids pasta + tax/tip share", amt:37.29, to:"Riley" },
+      ]},
+      { group:"Mission Ranch — Riley's table (Riley paid)", items:[
+        { label:"Pink Whale, grilled chicken ½, fettuccine ½, goat cheese share + tax/tip share", amt:47.52, to:"Riley" },
+      ]},
+      { group:"Mulligans (Sidney paid)", items:[
+        { label:"Guinness, fish n chips + tax/tip share", amt:42.87, to:"Sidney" },
+      ]},
+      { group:"Little Swiss (Ella B. paid)", items:[
+        { label:"Tuna salad sandwich + tax/tip share", amt:24.31, to:"Ella" },
+      ]},
+      { group:"Katy's Place (Audrey paid)", items:[
+        { label:"Banana pancake, sausage patty + tax/tip share", amt:23.34, to:"Audrey" },
+      ]},
+    ]
+  },
+  {
+    name: "Anna", total: 240.15,
+    payments: [
+      { to:"Riley",  handle:"@RileyWeller-1",     amt:123.81 },
+      { to:"Sidney", handle:"@Sidney-Tillotson",  amt:65.12  },
+      { to:"Lauren", handle:"@LaurenStuddard1",   amt:26.51  },
+      { to:"Audrey", handle:"@Audreyhumann",      amt:15.50  },
+      { to:"Grace",  handle:"@graceahoward",      amt:6.89   },
+      { to:"Hannah", handle:"@hannahharp",         amt:2.32   },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren" },
+        { label:"Subaru Gas (÷9)",                amt:6.89,  to:"Grace"  },
+        { label:"Minivan Gas (÷9)",               amt:11.76, to:"Lauren" },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah" },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren" },
+        { label:"Monterey Parking (÷9)",          amt:0.71,  to:"Lauren" },
+        { label:"Subaru Gas Fee (÷9)",            amt:13.00, to:"Audrey" },
+        { label:"Park Entry — Subaru car",        amt:2.50,  to:"Audrey" },
+        { label:"Airport Uber (÷4)",              amt:33.25, to:"Sidney" },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Roasted chicken, thai one on + tax/tip share", amt:69.29, to:"Riley" },
+      ]},
+      { group:"Mission Ranch — Riley's table (Riley paid)", items:[
+        { label:"Southern Peach, vegetarian plate, goat cheese share + tax/tip share", amt:54.52, to:"Riley" },
+      ]},
+      { group:"Mulligans (Sidney paid)", items:[
+        { label:"Burger + tax/tip share", amt:31.87, to:"Sidney" },
+      ]},
+    ]
+  },
+  {
+    name: "Edie", total: 163.91,
+    payments: [
+      { to:"Riley",  handle:"@RileyWeller-1",     amt:77.48 },
+      { to:"Lauren", handle:"@LaurenStuddard1",   amt:28.51 },
+      { to:"Audrey", handle:"@Audreyhumann",      amt:27.34 },
+      { to:"Sidney", handle:"@Sidney-Tillotson",  amt:21.37 },
+      { to:"Grace",  handle:"@graceahoward",      amt:6.89  },
+      { to:"Hannah", handle:"@hannahharp",         amt:2.32  },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren" },
+        { label:"Subaru Gas (÷9)",                amt:6.89,  to:"Grace"  },
+        { label:"Minivan Gas (÷9)",               amt:11.76, to:"Lauren" },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah" },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren" },
+        { label:"Monterey Parking (÷9)",          amt:0.71,  to:"Lauren" },
+        { label:"Subaru Gas Fee (÷9)",            amt:13.00, to:"Audrey" },
+        { label:"Park Entry — Lauren's car",      amt:2.00,  to:"Lauren" },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Pepperoni pizza, mac & cheese ⅓ + tax/tip share", amt:44.96, to:"Riley" },
+      ]},
+      { group:"Mission Ranch — Riley's table (Riley paid)", items:[
+        { label:"Grilled chicken ½, fettuccine ½, goat cheese share + tax/tip share", amt:32.52, to:"Riley" },
+      ]},
+      { group:"Mulligans (Sidney paid)", items:[
+        { label:"Burger ½ w/ Lauren + tax/tip share", amt:21.37, to:"Sidney" },
+      ]},
+      { group:"Katy's Place (Audrey paid)", items:[
+        { label:"CC pancake + tax/tip share", amt:14.34, to:"Audrey" },
+      ]},
+    ]
+  },
+  {
+    name: "Ella", total: 176.52,
+    payments: [
+      { to:"Sidney", handle:"@Sidney-Tillotson",  amt:65.33 },
+      { to:"Audrey", handle:"@Audreyhumann",      amt:38.34 },
+      { to:"Riley",  handle:"@RileyWeller-1",     amt:35.13 },
+      { to:"Lauren", handle:"@LaurenStuddard1",   amt:28.51 },
+      { to:"Grace",  handle:"@graceahoward",      amt:6.89  },
+      { to:"Hannah", handle:"@hannahharp",         amt:2.32  },
+    ],
+    breakdown: [
+      { group:"Group Expenses", items:[
+        { label:"Parking Tickets (÷11)",          amt:7.82,  to:"Lauren" },
+        { label:"Subaru Gas (÷9)",                amt:6.89,  to:"Grace"  },
+        { label:"Minivan Gas (÷9)",               amt:11.76, to:"Lauren" },
+        { label:"Firewood (÷11)",                 amt:2.32,  to:"Hannah" },
+        { label:"Toilet Paper & Supplies (÷11)",  amt:6.23,  to:"Lauren" },
+        { label:"Monterey Parking (÷9)",          amt:0.71,  to:"Lauren" },
+        { label:"Subaru Gas Fee (÷9)",            amt:13.00, to:"Audrey" },
+        { label:"Park Entry — Lauren's car",      amt:2.00,  to:"Lauren" },
+      ]},
+      { group:"The Bench (Riley paid)", items:[
+        { label:"Diet coke ½, brussel ⅓, flatbread ½ + tax/tip share", amt:35.13, to:"Riley" },
+      ]},
+      { group:"Mission Ranch — Sidney's table (Sidney paid)", items:[
+        { label:"Diet coke, caesar + tax/tip share", amt:41.02, to:"Sidney" },
+      ]},
+      { group:"Mulligans (Sidney paid)", items:[
+        { label:"Caesar ½ w/ Grace, diet coke + tax/tip share", amt:24.31, to:"Sidney" },
+      ]},
+      { group:"Katy's Place (Audrey paid)", items:[
+        { label:"Blueberry pancake, overeasy egg, coffee + tax/tip share", amt:25.34, to:"Audrey" },
+      ]},
+      { group:"Little Swiss (Ella B. paid)", items:[
+        { label:"Burger + tax/tip share", amt:null, to:"Ella", own:true },
+      ]},
+    ]
+  },
+];
+
+// Build picker + cards
+const picker = document.getElementById('picker');
+const wrap = document.getElementById('card-wrap');
+
+people.forEach(person => {
+  // Button
+  const btn = document.createElement('button');
+  btn.className = 'name-btn';
+  btn.textContent = person.name;
+  btn.onclick = () => showCard(person.name, btn);
+  picker.appendChild(btn);
+
+  // Build card HTML
+  let payRows = person.payments.map(p =>
+    `<div class="pay-row">
+      <div class="pay-to">${p.to}</div>
+      <div class="pay-handle">${p.handle}</div>
+      <div class="pay-amt">${fmt(p.amt)}</div>
+    </div>`
+  ).join('');
+
+  let breakdownGroups = person.breakdown.map(g => {
+    let items = g.items.map(item => {
+      if (item.own || item.amt === null) {
+        return `<div class="breakdown-item">
+          <span class="breakdown-label">${item.label}</span>
+          <span class="breakdown-payee">—</span>
+          <span class="breakdown-amt own">your own</span>
+        </div>`;
+      }
+      return `<div class="breakdown-item">
+        <span class="breakdown-label">${item.label}</span>
+        <span class="breakdown-payee">${item.to}</span>
+        <span class="breakdown-amt">${fmt(item.amt)}</span>
+      </div>`;
+    }).join('');
+    return `<div class="breakdown-group">
+      <div class="breakdown-group-label">${g.group}</div>
+      ${items}
+    </div>`;
+  }).join('');
+
+  const noteHtml = person.note ? `<div class="card-note">${person.note}</div>` : '';
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = `card-${person.name}`;
+  card.innerHTML = `
+    <div class="card-head">
+      <div class="card-name">${person.name}</div>
+      <div>
+        <div class="card-total-label">Total owed</div>
+        <div class="card-total-amt">${fmt(person.total)}</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="section-head">Send these Venmos</div>
+      ${payRows}
+      <div class="total-row">
+        <span class="total-row-label">Total</span>
+        <span class="total-row-amt">${fmt(person.total)}</span>
+      </div>
+      <button class="breakdown-toggle" onclick="toggleBreakdown('${person.name}', this)">
+        See full breakdown &nbsp;<span class="toggle-arrow">▼</span>
+      </button>
+      <div class="breakdown" id="breakdown-${person.name}">
+        ${breakdownGroups}
+      </div>
+      ${noteHtml}
+    </div>
+  `;
+
+  // Always keep in DOM, just hidden
+  wrap.appendChild(card);
+});
+
+function showCard(name, btn) {
+  // Hide empty state
+  const empty = document.getElementById('empty-state');
+  if (empty) empty.style.display = 'none';
+
+  // Toggle buttons
+  document.querySelectorAll('.name-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  // Hide all cards, show selected
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('visible'));
+  const card = document.getElementById(`card-${name}`);
+  card.classList.add('visible');
+
+  // Smooth scroll
+  setTimeout(() => card.scrollIntoView({ behavior:'smooth', block:'nearest' }), 50);
+}
+
+function toggleBreakdown(name, btn) {
+  const bd = document.getElementById(`breakdown-${name}`);
+  const isOpen = bd.classList.contains('open');
+  bd.classList.toggle('open');
+  btn.classList.toggle('open');
+  btn.childNodes[0].textContent = isOpen ? 'See full breakdown \u00a0' : 'Hide breakdown \u00a0';
+}
+</script>
+</body>
+</html>
